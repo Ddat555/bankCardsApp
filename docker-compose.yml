@@ -1,0 +1,54 @@
+# 
+# docker-compose.yml — определяет сервисы для разработки и тестирования.
+
+#Что нужно сделать:
+#  - Настроить сервисы для:
+#      - PostgreSQL (или MySQL) с начальной базой.
+#      - Приложения Spring Boot (если нужно).
+#  - Открыть нужные порты (например, 5432, 8080).
+#  - Настроить volume для хранения данных БД.
+
+name: bank-cards-application
+
+services:
+  bank-card-app:
+    build:
+      context: .
+    ports:
+      - "8080:8080"
+    depends_on:
+      bank-card-db:
+        condition: service_healthy
+    environment:
+      - DB_ADDRESS=bank-card-db
+      - JwtSecretKey="fecb3c02adecd1e3604bb613e333c200c13bdd9a19a67beb38d797db0f7639e993ede9e51b16113e60d034e0b344852fc0dbebfcff467cb269023f3f108469bcd769475e993eef43da869ac2fbfac4c02adf7cdfeefbb9e712e410231c326539cda8eb21db16fb21a01154466f532138f931c805a58325357e442318b3eb944a995d1b93bd373b037a259ace56fab579591fb274bd28b22d57e40b6848358ec16d6e05da16051360992b1d071ff91e71484d0862638f47dcddd3b9aec0edc8aff79e20bb9568f21be5efa98d4bdcda7b6ca2a5aa667221a4e5a19bc7a4e48d9a5e4e1b43bd1d6d4684c8a9cc37e5a55743372dc852f9cc7dfac712834ef7eb78"
+      - cardEncryptSecretKey=my16charkey12345
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+
+
+  bank-card-db:
+    image: postgres
+    environment:
+      - POSTGRES_DB=BankCardsDatabase
+      - POSTGRES_USER=server
+      - POSTGRES_PASSWORD=server
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_bank_card:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U server -d BankCardsDatabase"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+
+volumes:
+  postgres_bank_card:
+    driver: local
