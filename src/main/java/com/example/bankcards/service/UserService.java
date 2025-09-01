@@ -6,8 +6,10 @@ import com.example.bankcards.dto.UserUpdateDTO;
 import com.example.bankcards.entity.User;
 import com.example.bankcards.exception.InvalidPasswordException;
 import com.example.bankcards.exception.UserNotFoundException;
+import com.example.bankcards.repository.CardRepository;
 import com.example.bankcards.repository.UserRepository;
 import com.example.bankcards.security.JwtUtil;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,6 +26,7 @@ public class UserService {
     private final ConverterToDTOService converterToDTOService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CardRepository cardRepository;
     private final JwtUtil jwtUtil;
 
     public List<UserDTO> findAllUser(Pageable pageable){
@@ -65,7 +68,9 @@ public class UserService {
         return converterToDTOService.userConverter(user);
     }
 
+    @Transactional
     public void deleteUserById(UUID id){
+        cardRepository.deleteAllByUserID(id);
         userRepository.deleteById(id);
     }
 }

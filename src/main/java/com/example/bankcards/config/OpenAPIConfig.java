@@ -17,12 +17,4 @@ public class OpenAPIConfig {
                         .version("1.0.0")
                         .description("API Documentation"));
     }
-
-    @Bean
-    public GroupedOpenApi groupedOpenApi(){
-        return GroupedOpenApi.builder()
-                .group("bankcards-api")
-                .pathsToMatch("/api/**")
-                .build();
-    }
 }

@@ -6,6 +6,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,35 +25,39 @@ public class JwtFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        var url = request.getRequestURI();
-        var method = request.getMethod();
-        System.out.println(url + " | " + method);
-        if(isSwaggerPath(url) || isStaticResource(url) || isPublicPath(url, method)){
-            System.out.println("L");
-            filterChain.doFilter(request,response);
-            return;
-        }
-        var header = request.getHeader("Authorization");
-        if(header != null && header.startsWith("Bearer ")){
-            var token = header.substring(7);
-            if(jwtUtil.validateToken(token)){
-                SecurityContextHolder.clearContext();
-                var userDTO = jwtUtil.extractUserDTOFromToken(token);
-                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                        userDTO.getId().toString(),
-                        null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + userDTO.getUserType()))
-                );
-                auth.setDetails((new WebAuthenticationDetailsSource()).buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(auth);
-                filterChain.doFilter(request, response);
+        try {
+            var url = request.getRequestURI();
+            var method = request.getMethod();
+            if(isSwaggerPath(url) || isStaticResource(url) || isPublicPath(url, method)){
+                filterChain.doFilter(request,response);
                 return;
             }
-            else {
-                throw new TokenIsMissingOrInvalid("Токен невалиден или отсутствует");
+            var header = request.getHeader("Authorization");
+            if(header != null && header.startsWith("Bearer ")){
+                var token = header.substring(7);
+                if(jwtUtil.validateToken(token)){
+                    SecurityContextHolder.clearContext();
+                    var userDTO = jwtUtil.extractUserDTOFromToken(token);
+                    UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                            userDTO.getId().toString(),
+                            null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + userDTO.getUserType()))
+                    );
+                    auth.setDetails((new WebAuthenticationDetailsSource()).buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+                else {
+                    throw new TokenIsMissingOrInvalid("Токен невалиден или отсутствует");
+                }
             }
+            throw new TokenIsMissingOrInvalid("Токен невалиден или отсутствует");
+        } catch (TokenIsMissingOrInvalid e){
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            response.setContentType("application/json");
+            response.getWriter().write("{\"error\":\"" + e.getMessage() + "\"}");
         }
-        throw new TokenIsMissingOrInvalid("Токен невалиден или отсутствует");
     }
 
     private boolean isStaticResource(String url) {

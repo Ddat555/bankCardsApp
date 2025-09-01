@@ -12,6 +12,7 @@ import com.example.bankcards.repository.UserRepository;
 import com.example.bankcards.util.CardEncryptService;
 import com.example.bankcards.util.CardNumberGenerate;
 import com.example.bankcards.util.CardStatus;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -117,6 +118,7 @@ public class CardService {
     }
 
 
+    @Transactional
     public void deleteCardByNumber(String number){
         try {
             var entityNumberCard = converterToDTOService.converterNumberCardFromDTOToEntity(number);
